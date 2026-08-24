@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: Taap API
+  description: >
+    API de infraestructura para aceptar pagos tap-to-phone en Ecuador.
+    Actualmente corriendo contra un procesador simulado (MockProcessor)
+    para fines de desarrollo y demostración.
+  version: 0.1.0
+servers:
+  - url: http://localhost:3000/v1
+paths:
+  /merchants:
+    post:
+      summary: Registra un nuevo comercio
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [businessName, email]
+              properties:
+                businessName:
+                  type: string
+                  example: "Tienda Doña Rosa"
+                email:
+                  type: string
+                  example: "rosa@example.com"
+                ruc:
+                  type: string
+                  example: "1712345678001"
+      responses:
+        "201":
+          description: Comercio creado, incluye la API key generada
+  /charges:
+    post:
+      summary: Crea un cobro
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amountCents, cardToken]
+              properties:
+                amountCents:
+                  type: integer
+                  example: 1500
+                cardToken:
+                  type: string
+                  example: "tok_test_4242424242424242"
+                description:
+                  type: string
+                  example: "Venta en feria de comida"
+      responses:
+        "201":
+          description: Cobro creado (approved, declined, o failed)
+        "401":
+          description: API key faltante o inválida
+  /charges/{id}:
+    get:
+      summary: Consulta el estado de un cobro
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Detalle del cobro
+        "404":
+          description: No encontrado
+  /charges/{id}/refund:
+    post:
+      summary: Reembolsa un cobro aprobado
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cobro reembolsado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: "Usar la API key del comercio: Authorization: Bearer sk_test_xxxx"
